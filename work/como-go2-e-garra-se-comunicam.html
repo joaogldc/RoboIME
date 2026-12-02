@@ -1,0 +1,92 @@
+<section id="go2-comando-bancada" aria-labelledby="go2-comando-titulo">
+  <style>
+    #go2-comando-bancada {
+      --action: var(--viz-series-1, var(--blue));
+      --structure: color-mix(in srgb, var(--foreground) 72%, var(--background));
+      display: grid;
+      gap: calc(var(--font-size-base) * .8);
+    }
+    #go2-comando-bancada .scene { width: 100%; max-width: 460px; display: block; }
+    #go2-comando-bancada .model { fill: none; stroke: var(--structure); stroke-linecap: round; stroke-linejoin: round; }
+    #go2-comando-bancada .arm { fill: none; stroke: var(--action); stroke-linecap: round; stroke-linejoin: round; }
+    #go2-comando-bancada .floor { stroke: var(--border); }
+    #go2-comando-bancada .readouts { margin: 0; }
+    #go2-comando-bancada .readouts dd { margin: 0; font-weight: 500; }
+    #go2-comando-bancada .signal { color: var(--muted-foreground); }
+  </style>
+  <h3 id="go2-comando-titulo">Go2, braço e garra</h3>
+  <svg class="scene" viewBox="0 0 385 140" role="img" aria-label="Esquema lateral do Go2 com um braço e uma garra sobre o dorso">
+    <path class="floor" d="M13 132H371" />
+    <path class="model" d="M54 89L41 110L50 131M101 89L116 110L109 131M163 89L149 110L157 131M206 89L224 110L217 131" stroke-width="6" />
+    <path d="M49 58H209L231 70V82L214 95H49Q39 95 39 84V69Q39 58 49 58Z" fill="var(--card)" stroke="var(--structure)" stroke-width="2.5" />
+    <path class="model" d="M198 73H212" stroke-width="3" />
+    <path class="arm" id="go2-sim-articulacoes" d="M139 58L128 25L169 37L194 36" stroke-width="5" />
+    <g id="go2-sim-articulacao-final" transform="translate(194 36)">
+      <path class="arm" id="go2-sim-dedos" d="M0 0H6M6 0L10 -8H19M6 0L10 8H19" stroke-width="2.8" />
+    </g>
+    <rect x="302" y="105" width="16" height="16" rx="2" fill="var(--card)" stroke="var(--structure)" stroke-width="1.5" />
+    <path class="floor" d="M277 123H348M284 123V131M341 123V131" fill="none" stroke-width="1.8" />
+  </svg>
+  <dl class="viz-row readouts">
+    <div><dt class="text-small text-muted">Go2</dt><dd id="go2-sim-base">Parada a confirmar</dd></div>
+    <div><dt class="text-small text-muted">Braço</dt><dd id="go2-sim-braco">Recolhido</dd></div>
+    <div><dt class="text-small text-muted">Garra</dt><dd id="go2-sim-garra">Aberta</dd></div>
+  </dl>
+  <div class="viz-controls" aria-label="Comandos simulados">
+    <button class="btn btn-primary" type="button" data-step="0">Parar o Go2</button>
+    <button class="btn" type="button" data-step="1" disabled>Mover o braço</button>
+    <button class="btn" type="button" data-step="2" disabled>Fechar a garra</button>
+  </div>
+  <p class="signal" role="status" id="go2-sim-retorno">Simulação pronta. O primeiro comando vai para o Go2.</p>
+  <script>
+    (() => {
+      const root = document.getElementById('go2-comando-bancada');
+      const buttons = Array.from(root.querySelectorAll('[data-step]'));
+      const readouts = ['base', 'braco', 'garra'].map(name => root.querySelector(`#go2-sim-${name}`));
+      const arm = root.querySelector('#go2-sim-articulacoes');
+      const wrist = root.querySelector('#go2-sim-articulacao-final');
+      const fingers = root.querySelector('#go2-sim-dedos');
+      const signal = root.querySelector('#go2-sim-retorno');
+      const active = ['Confirmando a parada…', 'Indo para a pose…', 'Fechando…'];
+      const confirmed = ['Parado', 'Na pose de pega', 'Fechada'];
+      const sent = [
+        'Notebook → Go2 pelo SDK2. O programa aguarda o estado de repouso.',
+        'Notebook → controladora do braço. Ela envia um alvo de ângulo para cada junta.',
+        'Controladora do braço → servo da garra. Ela manda o alvo de fechamento.'
+      ];
+      const received = [
+        'Go2 → notebook. Parada confirmada na simulação. O braço já pode se mover.',
+        'Controladora → notebook. Posição das juntas confirmada na simulação. A garra já pode fechar.',
+        'Garra fechada na simulação. O Go2 continua parado.'
+      ];
+      const home = ['Parada a confirmar', 'Recolhido', 'Aberta'];
+      let stage = 0;
+      let pending = false;
+
+      function render() {
+        buttons.forEach((button, index) => {
+          button.disabled = pending || index !== stage;
+          button.classList.toggle('btn-primary', index === stage);
+          readouts[index].textContent = stage > index ? confirmed[index] : (pending && stage === index ? active[index] : home[index]);
+        });
+        const reaching = stage >= 2 || (pending && stage === 1);
+        arm.setAttribute('d', reaching ? 'M139 58L187 24L257 53L294 87' : 'M139 58L128 25L169 37L194 36');
+        wrist.setAttribute('transform', reaching ? 'translate(294 87) rotate(55)' : 'translate(194 36)');
+        fingers.setAttribute('d', stage === 3 ? 'M0 0H6M6 0L12 -4H19M6 0L12 4H19' : 'M0 0H6M6 0L10 -8H19M6 0L10 8H19');
+        signal.textContent = pending ? sent[stage] : (received[stage - 1] || 'Simulação pronta. O primeiro comando vai para o Go2.');
+      }
+
+      buttons.forEach((button, index) => button.addEventListener('click', () => {
+        if (pending || stage !== index) return;
+        pending = true;
+        render();
+        window.setTimeout(() => {
+          pending = false;
+          stage += 1;
+          render();
+        }, 850);
+      }));
+      render();
+    })();
+  </script>
+</section>
