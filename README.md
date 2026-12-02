@@ -23,6 +23,7 @@ O programa pede a parada do Go2 e aguarda a confirmação antes de enviar o coma
 ## Material do projeto
 
 - [`controle_bancada.py`](controle_bancada.py) — simulação e sequência de controle.
+- [Medidas confirmadas](docs/medidas-confirmadas.md) — dimensões do Go2, dos trilhos e do braço do ZIP, com as fontes.
 - [Proposta de integração eletrônica](docs/integracao-eletronica-go2-u1.pdf) — arquitetura, ensaio de bancada e cálculo preliminar de torque baseado no ZIP da equipe.
 - [Guia visual da base do D1](docs/referencias/guia-visual-base-d1.png) — referência mecânica.
 - [`work/`](work/) — fontes das demonstrações interativas usadas no chat.
